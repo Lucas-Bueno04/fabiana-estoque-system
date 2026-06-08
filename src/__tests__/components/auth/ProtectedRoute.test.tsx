@@ -48,7 +48,7 @@ describe("ProtectedRoute — usuário não autenticado", () => {
 describe("ProtectedRoute — usuário autenticado", () => {
   it("renders children when user is authenticated", () => {
     mockAuth({
-      user: { id: "user-1" } as AuthContext.useAuth extends () => infer R ? R : never extends { user: infer U } ? U : never,
+      user: { id: "user-1" } as never,
       profile: { id: "user-1", role: "user", full_name: "Test", email: "test@test.com", active: true, avatar_url: null, created_at: "2024-01-01" },
       loading: false,
     });

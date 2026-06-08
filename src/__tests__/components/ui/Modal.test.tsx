@@ -24,8 +24,6 @@ describe("Modal — fechamento", () => {
   it("calls onClose when X button is clicked", () => {
     const onClose = vi.fn();
     render(<Modal open={true} onClose={onClose} title="Modal"><p>X</p></Modal>);
-    const closeBtn = screen.getByTitle ? document.querySelector("button[class*='text-gray']") : null;
-    // Find close button by position (last button in header area)
     const buttons = screen.getAllByRole("button");
     fireEvent.click(buttons[0]); // X button is first button rendered
     expect(onClose).toHaveBeenCalled();

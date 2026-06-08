@@ -13,8 +13,19 @@ export function useSuppliers(search?: string) {
 export function useCreateSupplier() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (payload: Omit<Supplier, "id" | "created_at">) =>
-      suppliersService.create(payload),
+    mutationFn: (payload: { name: string; notes?: string | null }) =>
+      suppliersService.create({
+        name: payload.name,
+        notes: payload.notes ?? null,
+        company_name: null,
+        document: null,
+        email: null,
+        phone: null,
+        address: null,
+        city: null,
+        country: null,
+        active: true,
+      }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["suppliers"] }),
   });
 }

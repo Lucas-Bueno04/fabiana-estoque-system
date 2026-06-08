@@ -35,17 +35,17 @@ describe("Sidebar — navegação para usuário comum", () => {
     renderSidebar(false);
     expect(screen.getByText("Dashboard")).toBeInTheDocument();
     expect(screen.getByText("Produtos")).toBeInTheDocument();
-    expect(screen.getByText("Fornecedores")).toBeInTheDocument();
-    expect(screen.getByText("Estoque")).toBeInTheDocument();
+    expect(screen.getByText("Fornecedores / Fonte")).toBeInTheDocument();
+    expect(screen.getByText("Movimentações")).toBeInTheDocument();
     expect(screen.getByText("Vendas")).toBeInTheDocument();
     expect(screen.getByText("Relatórios")).toBeInTheDocument();
   });
 
-  it("hides admin-only nav items from regular user", () => {
+  it("shows all nav items to all authenticated users (no role distinction)", () => {
     renderSidebar(false);
-    expect(screen.queryByText("Financeiro")).not.toBeInTheDocument();
-    expect(screen.queryByText("Usuários")).not.toBeInTheDocument();
-    expect(screen.queryByText("Config.")).not.toBeInTheDocument();
+    expect(screen.getByText("Financeiro")).toBeInTheDocument();
+    expect(screen.getByText("Usuários")).toBeInTheDocument();
+    expect(screen.getByText("Config.")).toBeInTheDocument();
   });
 });
 

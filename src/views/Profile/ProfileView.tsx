@@ -39,7 +39,7 @@ export function ProfileView() {
   const { data: sales = [] } = useSales({ sellerId: user?.id });
 
   const totalRevenue = sales.reduce((s, v) => s + v.total_usd, 0);
-  const totalProfit  = sales.reduce((s, v) => s + v.total_profit_usd, 0);
+  const totalProfit  = sales.reduce((s, v) => s + v.partner_profit_usd + v.seller_profit_usd, 0);
 
   const nameForm = useForm<NameForm>({
     resolver: zodResolver(nameSchema),
@@ -233,7 +233,7 @@ export function ProfileView() {
                   <td className="px-4 py-3 text-xs text-gray-400">{formatDateTime(s.sale_date)}</td>
                   <td className="px-4 py-3 text-xs text-gray-300">{s.client_name || "—"}</td>
                   <td className="px-4 py-3 text-right text-xs font-medium tabular-nums text-white">{formatCurrency(s.total_usd)}</td>
-                  <td className="px-4 py-3 text-right text-xs font-medium tabular-nums text-green-400">{formatCurrency(s.total_profit_usd)}</td>
+                  <td className="px-4 py-3 text-right text-xs font-medium tabular-nums text-green-400">{formatCurrency(s.partner_profit_usd + s.seller_profit_usd)}</td>
                 </tr>
               ))}
             </tbody>
