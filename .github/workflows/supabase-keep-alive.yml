@@ -12,10 +12,16 @@ jobs:
     steps:
       - name: Ping Supabase project
         run: |
-          status=$(curl -s -o /dev/null -w "%{http_code}" \
-            "${SUPABASE_URL}/rest/v1/" \
-            -H "apikey: ${SUPABASE_ANON_KEY}")
+          url=$(printf '%s' "$SUPABASE_URL" | tr -d '\r\n ')
+          key=$(printf '%s' "$SUPABASE_ANON_KEY" | tr -d '\r\n ')
+
+          response=$(curl -sS -w '\n%{http_code}' "${url}/rest/v1/" -H "apikey: ${key}")
+          status="${response##*$'\n'}"
+          body="${response%$'\n'*}"
+
           echo "HTTP status: $status"
+          echo "Response body: $body"
+
           if [ "$status" -lt 200 ] || [ "$status" -ge 300 ]; then
             echo "Ping falhou com status $status"
             exit 1
