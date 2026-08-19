@@ -15,7 +15,10 @@ jobs:
           url=$(printf '%s' "$SUPABASE_URL" | tr -d '\r\n ')
           key=$(printf '%s' "$SUPABASE_ANON_KEY" | tr -d '\r\n ')
 
-          response=$(curl -sS -w '\n%{http_code}' "${url}/rest/v1/" -H "apikey: ${key}")
+          response=$(curl -sS -w '\n%{http_code}' \
+            "${url}/rest/v1/system_settings?select=id&limit=1" \
+            -H "apikey: ${key}" \
+            -H "Authorization: Bearer ${key}")
           status="${response##*$'\n'}"
           body="${response%$'\n'*}"
 
