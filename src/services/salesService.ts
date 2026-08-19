@@ -84,7 +84,6 @@ export const salesService = {
       totalProfit += profitItem;
       return {
         ...item,
-        total_usd: totalItem,
         total_brl: totalItem * rate,
         profit_usd: profitItem,
       };

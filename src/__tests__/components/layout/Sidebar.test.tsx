@@ -37,7 +37,6 @@ describe("Sidebar — navegação para usuário comum", () => {
     expect(screen.getByText("Produtos")).toBeInTheDocument();
     expect(screen.getByText("Fornecedores / Fonte")).toBeInTheDocument();
     expect(screen.getByText("Movimentações")).toBeInTheDocument();
-    expect(screen.getByText("Vendas")).toBeInTheDocument();
     expect(screen.getByText("Relatórios")).toBeInTheDocument();
   });
 

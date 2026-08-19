@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { Plus, BarChart2, ArrowDown, ArrowUp, AlertTriangle } from "lucide-react";
 import { useStockMovements } from "@/hooks/useStock";
+import { useSale } from "@/hooks/useSales";
 import { useLowStockProducts } from "@/hooks/useDashboard";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { formatDateTime } from "@/lib/utils";
-import { StockMovementModal } from "./StockMovementModal";
+import { MovementFormModal } from "./MovementFormModal";
+import { SaleDetailModal } from "./SaleDetailModal";
 import type { StockMovementType } from "@/types/database";
 
 const TYPE_LABELS: Record<StockMovementType, string> = {
@@ -28,8 +30,10 @@ const TYPE_BADGE: Record<StockMovementType, "success" | "danger" | "warning" | "
 export function StockView() {
   const [modalOpen, setModalOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"movements" | "alerts">("movements");
+  const [selectedSaleId, setSelectedSaleId] = useState<string | null>(null);
   const { data: movements = [], isLoading } = useStockMovements({ limit: 100 });
   const { data: lowStock = [] } = useLowStockProducts();
+  const { data: selectedSale } = useSale(selectedSaleId ?? "");
 
   return (
     <div className="space-y-4">
@@ -86,8 +90,14 @@ export function StockView() {
                 )}
                 {movements.map((m) => {
                   const isEntry = ["purchase", "return"].includes(m.type) || (m.type === "adjustment" && m.quantity > 0);
+                  const isSaleRow = m.type === "sale" && !!m.sale_id;
                   return (
-                    <tr key={m.id} className="border-b border-[#222] hover:bg-[#1f1f1f] transition-colors">
+                    <tr
+                      key={m.id}
+                      onClick={isSaleRow ? () => setSelectedSaleId(m.sale_id) : undefined}
+                      title={isSaleRow ? "Ver detalhes da venda" : undefined}
+                      className={`border-b border-[#222] hover:bg-[#1f1f1f] transition-colors ${isSaleRow ? "cursor-pointer" : ""}`}
+                    >
                       <td className="px-4 py-3 text-xs text-gray-400">{formatDateTime(m.created_at)}</td>
                       <td className="px-4 py-3">
                         <p className="text-sm text-white">{(m.product as { name: string } | null)?.name ?? "—"}</p>
@@ -144,7 +154,8 @@ export function StockView() {
         </div>
       )}
 
-      <StockMovementModal open={modalOpen} onClose={() => setModalOpen(false)} />
+      <MovementFormModal open={modalOpen} onClose={() => setModalOpen(false)} />
+      {selectedSale && <SaleDetailModal sale={selectedSale} onClose={() => setSelectedSaleId(null)} />}
     </div>
   );
 }

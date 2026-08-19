@@ -1,6 +1,6 @@
 import { NavLink } from "react-router-dom";
 import {
-  LayoutDashboard, Package, Truck, BarChart2, ShoppingCart,
+  LayoutDashboard, Package, Truck, BarChart2,
   DollarSign, Users, Settings, FileText, ChevronLeft, ChevronRight,
   Gem
 } from "lucide-react";
@@ -19,7 +19,6 @@ const navItems: NavItem[] = [
   { to: "/produtos",   label: "Produtos",     icon: <Package size={18} /> },
   { to: "/fornecedores", label: "Fornecedores / Fonte", icon: <Truck size={18} /> },
   { to: "/estoque",    label: "Movimentações", icon: <BarChart2 size={18} /> },
-  { to: "/vendas",     label: "Vendas",       icon: <ShoppingCart size={18} /> },
   { to: "/financeiro", label: "Financeiro",   icon: <DollarSign size={18} /> },
   { to: "/relatorios", label: "Relatórios",   icon: <FileText size={18} /> },
   { to: "/usuarios",   label: "Usuários",     icon: <Users size={18} /> },

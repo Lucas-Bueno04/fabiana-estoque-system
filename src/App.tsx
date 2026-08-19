@@ -9,7 +9,6 @@ import { DashboardView } from "@/views/Dashboard/DashboardView";
 import { ProductsView } from "@/views/Products/ProductsView";
 import { SuppliersView } from "@/views/Suppliers/SuppliersView";
 import { StockView } from "@/views/Stock/StockView";
-import { SalesView } from "@/views/Sales/SalesView";
 import { FinancialView } from "@/views/Financial/FinancialView";
 import { ReportsView } from "@/views/Reports/ReportsView";
 import { UsersView } from "@/views/Users/UsersView";
@@ -43,7 +42,6 @@ export default function App() {
               <Route path="produtos" element={<ProductsView />} />
               <Route path="fornecedores" element={<SuppliersView />} />
               <Route path="estoque" element={<StockView />} />
-              <Route path="vendas" element={<SalesView />} />
               <Route path="financeiro" element={<FinancialView />} />
               <Route path="relatorios" element={<ReportsView />} />
               <Route path="usuarios" element={<UsersView />} />
