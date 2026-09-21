@@ -1,8 +1,10 @@
 import { useState } from "react";
-import { Plus, Search, Package, Edit, Trash2, Image } from "lucide-react";
-import { useProducts, useDeleteProduct } from "@/hooks/useProducts";
+import { Plus, Search, Package, Edit, Trash2, Image, X } from "lucide-react";
+import { useProducts, useDeleteProduct, useProductCategories } from "@/hooks/useProducts";
+import { useSuppliers } from "@/hooks/useSuppliers";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { Select } from "@/components/ui/Select";
 import { Badge } from "@/components/ui/Badge";
 import { ConfirmDialog } from "@/components/ui/Modal";
 import { formatCurrency } from "@/lib/utils";
@@ -15,14 +17,40 @@ export function ProductsView() {
   const { isAdmin } = useAuth();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("active");
+  const [categoryFilter, setCategoryFilter] = useState("");
+  const [supplierFilter, setSupplierFilter] = useState("");
+  const [costMin, setCostMin] = useState("");
+  const [costMax, setCostMax] = useState("");
+  const [stockMin, setStockMin] = useState("");
+  const [stockMax, setStockMax] = useState("");
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Product | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
+  const { data: categories = [] } = useProductCategories();
+  const { data: suppliers = [] } = useSuppliers();
+
   const { data: products = [], isLoading } = useProducts({
     status: statusFilter || undefined,
     search: search || undefined,
+    category: categoryFilter || undefined,
+    supplierId: supplierFilter || undefined,
+    costMin: costMin !== "" ? Number(costMin) : undefined,
+    costMax: costMax !== "" ? Number(costMax) : undefined,
+    stockMin: stockMin !== "" ? Number(stockMin) : undefined,
+    stockMax: stockMax !== "" ? Number(stockMax) : undefined,
   });
+
+  const hasActiveFilters = !!(categoryFilter || supplierFilter || costMin || costMax || stockMin || stockMax);
+
+  function clearFilters() {
+    setCategoryFilter("");
+    setSupplierFilter("");
+    setCostMin("");
+    setCostMax("");
+    setStockMin("");
+    setStockMax("");
+  }
 
   const deleteMut = useDeleteProduct();
 
@@ -63,7 +91,7 @@ export function ProductsView() {
       </div>
 
       {/* Filters */}
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-end gap-2">
         <div className="w-64">
           <Input
             placeholder="Buscar produto..."
@@ -77,7 +105,7 @@ export function ProductsView() {
             <button
               key={s}
               onClick={() => setStatusFilter(s)}
-              className={`rounded-md px-3 py-1.5 text-xs transition-colors ${
+              className={`h-9 rounded-md px-3 text-xs transition-colors ${
                 statusFilter === s
                   ? "bg-[#d4a017] text-black font-medium"
                   : "bg-[#2a2a2a] text-gray-400 hover:text-white"
@@ -87,6 +115,60 @@ export function ProductsView() {
             </button>
           ))}
         </div>
+
+        <div className="w-40">
+          <Select
+            value={categoryFilter}
+            onChange={(e) => setCategoryFilter(e.target.value)}
+            options={categories.map((c) => ({ value: c, label: c }))}
+            placeholder="Categoria"
+          />
+        </div>
+
+        <div className="w-44">
+          <Select
+            value={supplierFilter}
+            onChange={(e) => setSupplierFilter(e.target.value)}
+            options={suppliers.map((s) => ({ value: s.id, label: s.name }))}
+            placeholder="Fornecedor"
+          />
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <span className="text-xs font-medium text-gray-400">Custo (USD)</span>
+          <div className="flex items-center gap-1">
+            <div className="w-24">
+              <Input type="number" placeholder="Mín." value={costMin} onChange={(e) => setCostMin(e.target.value)} />
+            </div>
+            <span className="text-xs text-gray-600">–</span>
+            <div className="w-24">
+              <Input type="number" placeholder="Máx." value={costMax} onChange={(e) => setCostMax(e.target.value)} />
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <span className="text-xs font-medium text-gray-400">Estoque</span>
+          <div className="flex items-center gap-1">
+            <div className="w-20">
+              <Input type="number" placeholder="Mín." value={stockMin} onChange={(e) => setStockMin(e.target.value)} />
+            </div>
+            <span className="text-xs text-gray-600">–</span>
+            <div className="w-20">
+              <Input type="number" placeholder="Máx." value={stockMax} onChange={(e) => setStockMax(e.target.value)} />
+            </div>
+          </div>
+        </div>
+
+        {hasActiveFilters && (
+          <button
+            onClick={clearFilters}
+            className="flex h-9 items-center gap-1 rounded-md px-3 text-xs text-gray-400 hover:bg-[#2a2a2a] hover:text-white transition-colors"
+          >
+            <X size={13} />
+            Limpar filtros
+          </button>
+        )}
       </div>
 
       {/* Table */}

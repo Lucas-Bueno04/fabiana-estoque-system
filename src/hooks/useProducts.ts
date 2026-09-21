@@ -1,13 +1,21 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { productsService } from "@/services/productsService";
+import { productsService, type ProductFilters } from "@/services/productsService";
 import type { Product } from "@/types/database";
 import { useAuth } from "@/contexts/AuthContext";
 
-export function useProducts(filters?: { status?: string; supplierId?: string; search?: string }) {
+export function useProducts(filters?: ProductFilters) {
   return useQuery({
     queryKey: ["products", filters],
     queryFn: () => productsService.list(filters),
     staleTime: 30_000,
+  });
+}
+
+export function useProductCategories() {
+  return useQuery({
+    queryKey: ["product-categories"],
+    queryFn: () => productsService.listCategories(),
+    staleTime: 60_000,
   });
 }
 

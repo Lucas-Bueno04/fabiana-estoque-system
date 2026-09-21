@@ -2,8 +2,19 @@ import { supabase } from "@/lib/supabase";
 import type { Product } from "@/types/database";
 import { auditService } from "./auditService";
 
+export interface ProductFilters {
+  status?: string;
+  supplierId?: string;
+  search?: string;
+  category?: string;
+  costMin?: number;
+  costMax?: number;
+  stockMin?: number;
+  stockMax?: number;
+}
+
 export const productsService = {
-  async list(filters?: { status?: string; supplierId?: string; search?: string }): Promise<Product[]> {
+  async list(filters?: ProductFilters): Promise<Product[]> {
     let q = supabase
       .from("products")
       .select("*, supplier:suppliers(id, name)")
@@ -12,10 +23,22 @@ export const productsService = {
     if (filters?.status) q = q.eq("status", filters.status);
     if (filters?.supplierId) q = q.eq("supplier_id", filters.supplierId);
     if (filters?.search) q = q.ilike("name", `%${filters.search}%`);
+    if (filters?.category) q = q.eq("category", filters.category);
+    if (filters?.costMin != null) q = q.gte("cost_usd", filters.costMin);
+    if (filters?.costMax != null) q = q.lte("cost_usd", filters.costMax);
+    if (filters?.stockMin != null) q = q.gte("stock_quantity", filters.stockMin);
+    if (filters?.stockMax != null) q = q.lte("stock_quantity", filters.stockMax);
 
     const { data, error } = await q;
     if (error) throw error;
     return data ?? [];
+  },
+
+  async listCategories(): Promise<string[]> {
+    const { data, error } = await supabase.from("products").select("category").not("category", "is", null);
+    if (error) throw error;
+    const unique = Array.from(new Set((data ?? []).map((p) => p.category as string).filter(Boolean)));
+    return unique.sort((a, b) => a.localeCompare(b, "pt-BR"));
   },
 
   async getById(id: string): Promise<Product | null> {

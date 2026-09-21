@@ -12,6 +12,10 @@ dist
 dist-ssr
 *.local
 .env
+.env.*
+
+# Dados de importação em lote (planilhas, credenciais, imagens extraídas)
+upload/
 
 # Editor directories and files
 .vscode/*
