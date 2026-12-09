@@ -96,26 +96,46 @@ export function ProductFormModal({ open, onClose, product }: ProductFormModalPro
 
   async function onSubmit(data: FormData) {
     try {
-      let imageUrl = product?.image_url ?? null;
+      const imageUrl = product?.image_url ?? null;
+
+      // Produto já salvo, mas a foto falhou: não trata como erro total
+      // (evita o usuário tentar de novo e cair em "código duplicado").
+      async function attachImage(productId: string, verb: string) {
+        if (!imageFile) {
+          toast.success(`Produto ${verb}.`);
+          return;
+        }
+        try {
+          const url = await uploadMut.mutateAsync({ file: imageFile, productId });
+          await updateMut.mutateAsync({ id: productId, payload: { image_url: url } });
+          toast.success(`Produto ${verb}.`);
+        } catch (imgErr) {
+          console.error("Erro ao enviar foto do produto:", imgErr);
+          const m = (imgErr as { message?: string }).message;
+          toast.warning(
+            `Produto ${verb}, mas a foto não foi enviada${m ? ` (${m})` : ""}. Edite o produto para tentar de novo.`
+          );
+        }
+      }
 
       if (isEdit) {
         const updated = await updateMut.mutateAsync({ id: product!.id, payload: { ...data, image_url: imageUrl ?? undefined } });
-        if (imageFile) {
-          imageUrl = await uploadMut.mutateAsync({ file: imageFile, productId: updated.id });
-          await updateMut.mutateAsync({ id: updated.id, payload: { image_url: imageUrl } });
-        }
-        toast.success("Produto atualizado.");
+        await attachImage(updated.id, "atualizado");
       } else {
         const created = await createMut.mutateAsync({ ...data, image_url: imageUrl ?? undefined });
-        if (imageFile) {
-          imageUrl = await uploadMut.mutateAsync({ file: imageFile, productId: created.id });
-          await updateMut.mutateAsync({ id: created.id, payload: { image_url: imageUrl } });
-        }
-        toast.success("Produto criado.");
+        await attachImage(created.id, "criado");
       }
       onClose();
-    } catch {
-      toast.error("Erro ao salvar produto.");
+    } catch (err) {
+      console.error("Erro ao salvar produto:", err);
+      const e = err as { code?: string; message?: string };
+      if (e.code === "23505") {
+        toast.error("Já existe um produto com esse código.");
+      } else if (e.code === "42501") {
+        toast.error("Sem permissão para salvar produtos.");
+      } else {
+        toast.error(`Erro ao salvar produto${e.message ? `: ${e.message}` : "."}`);
+      }
     }
   }
 

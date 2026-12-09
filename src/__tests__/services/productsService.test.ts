@@ -101,6 +101,27 @@ describe("productsService.create", () => {
     expect(result.code).toBe("J001");
   });
 
+  it("sends null (not empty string) for blank supplier, category and description", async () => {
+    const q = makeChain({ data: mockProduct, error: null });
+    vi.mocked(supabase.from).mockReturnValue(q as never);
+
+    await productsService.create({
+      code: "J001",
+      name: "Anel de Ouro",
+      supplier_id: "",
+      category: "",
+      description: "",
+      cost_usd: 100,
+      markup: 2.5,
+      min_stock: 5,
+      status: "active",
+    });
+
+    expect(q.insert).toHaveBeenCalledWith(
+      expect.objectContaining({ supplier_id: null, category: null, description: null, stock_quantity: 0 })
+    );
+  });
+
   it("throws when insert fails", async () => {
     const q = makeChain({ data: null, error: new Error("Duplicate code") });
     vi.mocked(supabase.from).mockReturnValue(q as never);

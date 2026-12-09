@@ -65,7 +65,13 @@ export const productsService = {
   }): Promise<Product> {
     const { data, error } = await supabase
       .from("products")
-      .insert({ ...payload, stock_quantity: 0 })
+      .insert({
+        ...payload,
+        supplier_id: payload.supplier_id || null,
+        category: payload.category || null,
+        description: payload.description || null,
+        stock_quantity: 0,
+      })
       .select()
       .single();
     if (error) throw error;
@@ -77,7 +83,10 @@ export const productsService = {
     const old = await this.getById(id);
     const { data, error } = await supabase
       .from("products")
-      .update(payload)
+      .update({
+        ...payload,
+        ...("supplier_id" in payload ? { supplier_id: payload.supplier_id || null } : {}),
+      })
       .eq("id", id)
       .select()
       .single();
