@@ -86,7 +86,7 @@ describe("ProductsView — renderização", () => {
 
   it("renders page title", () => {
     renderView();
-    expect(screen.getByText("Produtos")).toBeInTheDocument();
+    expect(screen.getByText("Estoque de Joias")).toBeInTheDocument();
   });
 
   it("renders product names from data", () => {
@@ -208,15 +208,15 @@ describe("ProductsView — responsável pelo cadastro e paginação", () => {
     vi.spyOn(useProductsHook, "useDeleteProduct").mockReturnValue({ mutateAsync: vi.fn(), isPending: false } as never);
   });
 
-  it("displays creator name and unassigned indicator", () => {
+  it("displays owner name and unassigned indicator", () => {
     renderView();
     expect(screen.getByText("Fabiana")).toBeInTheDocument();
-    expect(screen.getByText("Não informado")).toBeInTheDocument();
+    expect(screen.getByText("Sem dono")).toBeInTheDocument();
   });
 
-  it("shows bulk assign banner when products have no creator", () => {
+  it("shows bulk assign banner when products have no owner", () => {
     renderView();
-    expect(screen.getByText("Definir responsável em massa")).toBeInTheDocument();
+    expect(screen.getByText("Definir dono em massa")).toBeInTheDocument();
   });
 
   it("paginates products and allows selecting up to 100 per page", () => {

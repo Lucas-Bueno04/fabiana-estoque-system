@@ -19,6 +19,20 @@ export interface CreateSalePayload {
   }>;
 }
 
+const SALE_WITH_OWNERS_SELECT = `
+  *,
+  seller:profiles!sales_seller_id_fkey(id,full_name),
+  partner:profiles!sales_partner_id_fkey(id,full_name),
+  items:sale_items(*, product:products(id,code,name,created_by,creator:profiles(id,full_name)))
+`;
+
+const SALE_BASE_SELECT = `
+  *,
+  seller:profiles!sales_seller_id_fkey(id,full_name),
+  partner:profiles!sales_partner_id_fkey(id,full_name),
+  items:sale_items(*, product:products(id,code,name))
+`;
+
 export const salesService = {
   async list(filters?: {
     from?: string;
@@ -26,39 +40,46 @@ export const salesService = {
     sellerId?: string;
     partnerId?: string;
   }): Promise<Sale[]> {
-    let q = supabase
-      .from("sales")
-      .select(`
-        *,
-        seller:profiles!sales_seller_id_fkey(id,full_name),
-        partner:profiles!sales_partner_id_fkey(id,full_name),
-        items:sale_items(*, product:products(id,code,name))
-      `)
-      .order("sale_date", { ascending: false });
+    const buildQuery = (selectClause: string) => {
+      let q = supabase
+        .from("sales")
+        .select(selectClause)
+        .order("sale_date", { ascending: false });
 
-    if (filters?.from) q = q.gte("sale_date", filters.from);
-    if (filters?.to) q = q.lte("sale_date", filters.to);
-    if (filters?.sellerId) q = q.eq("seller_id", filters.sellerId);
-    if (filters?.partnerId) q = q.eq("partner_id", filters.partnerId);
+      if (filters?.from) q = q.gte("sale_date", filters.from);
+      if (filters?.to) q = q.lte("sale_date", filters.to);
+      if (filters?.sellerId) q = q.eq("seller_id", filters.sellerId);
+      if (filters?.partnerId) q = q.eq("partner_id", filters.partnerId);
+      return q;
+    };
 
-    const { data, error } = await q;
+    let { data, error } = await buildQuery(SALE_WITH_OWNERS_SELECT);
+    if (error && (error.code === "PGRST200" || error.code === "42703" || /created_by/i.test(error.message ?? ""))) {
+      const fallback = await buildQuery(SALE_BASE_SELECT);
+      data = fallback.data;
+      error = fallback.error;
+    }
     if (error) throw error;
-    return data ?? [];
+    return (data ?? []) as unknown as Sale[];
   },
 
   async getById(id: string): Promise<Sale | null> {
-    const { data, error } = await supabase
+    let { data, error } = await supabase
       .from("sales")
-      .select(`
-        *,
-        seller:profiles!sales_seller_id_fkey(id,full_name),
-        partner:profiles!sales_partner_id_fkey(id,full_name),
-        items:sale_items(*, product:products(id,code,name))
-      `)
+      .select(SALE_WITH_OWNERS_SELECT)
       .eq("id", id)
       .single();
+    if (error && (error.code === "PGRST200" || error.code === "42703" || /created_by/i.test(error.message ?? ""))) {
+      const fallback = await supabase
+        .from("sales")
+        .select(SALE_BASE_SELECT)
+        .eq("id", id)
+        .single();
+      data = fallback.data;
+      error = fallback.error;
+    }
     if (error) return null;
-    return data;
+    return data as unknown as Sale;
   },
 
   async create(payload: CreateSalePayload, userId: string): Promise<Sale> {
@@ -72,16 +93,40 @@ export const salesService = {
     const taxRate = await settingsService.getAsNumber("tax_rate", 15);
     const splitA = await settingsService.getAsNumber("profit_split_a", 0.7);
 
-    // 3. Calcula totais
+    // 2.5 Busca o dono (created_by) de cada joia vendida:
+    // se a joia tem dono cadastrado, 100% do lucro vai para o dono;
+    // caso contrário, divide normalmente pelo split configurado.
+    const productIds = Array.from(new Set(payload.items.map((i) => i.product_id)));
+    const ownerByProductId = new Map<string, string | null>();
+    if (productIds.length > 0) {
+      const { data: prodOwners } = await supabase
+        .from("products")
+        .select("id, created_by")
+        .in("id", productIds);
+      for (const p of prodOwners ?? []) {
+        ownerByProductId.set(p.id, (p as { id: string; created_by?: string | null }).created_by ?? null);
+      }
+    }
+
+    // 3. Calcula totais item por item
     let totalUsd = 0;
-    let totalProfit = 0;
+    let partnerProfit = 0;
+    let sellerProfit = 0;
 
     const itemsData = payload.items.map((item) => {
       const totalItem = item.quantity * item.unit_price_usd;
       const costTotal = item.quantity * item.cost_usd;
       const profitItem = totalItem - costTotal - totalItem * (taxRate / 100);
       totalUsd += totalItem;
-      totalProfit += profitItem;
+
+      const hasOwner = !!ownerByProductId.get(item.product_id);
+      if (hasOwner) {
+        sellerProfit += profitItem;
+      } else {
+        partnerProfit += profitItem * splitA;
+        sellerProfit += profitItem * (1 - splitA);
+      }
+
       return {
         ...item,
         total_brl: totalItem * rate,
@@ -90,8 +135,6 @@ export const salesService = {
     });
 
     const totalBrl = totalUsd * rate;
-    const partnerProfit = totalProfit * splitA;
-    const sellerProfit = totalProfit * (1 - splitA);
 
     // 4. Insere venda
     const { data: sale, error: saleErr } = await supabase

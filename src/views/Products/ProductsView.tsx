@@ -143,7 +143,7 @@ export function ProductsView() {
 
   async function handleConfirmAssign() {
     if (!targetUserId) {
-      toast.error("Selecione um usuário responsável.");
+      toast.error("Selecione um dono.");
       return;
     }
 
@@ -152,8 +152,8 @@ export function ProductsView() {
         const count = await assignUnassignedMut.mutateAsync(targetUserId);
         toast.success(
           count > 0
-            ? `Responsável definido em ${count} ${count === 1 ? "produto" : "produtos"}.`
-            : "Nenhum produto sem responsável para atualizar."
+            ? `Dono definido em ${count} ${count === 1 ? "joia" : "joias"}.`
+            : "Nenhuma joia sem dono para atualizar."
         );
       } else if (assignMode === "selected") {
         const ids = Array.from(selectedIds);
@@ -163,12 +163,12 @@ export function ProductsView() {
         });
         setSelectedIds(new Set());
         toast.success(
-          `Responsável atualizado em ${count} ${count === 1 ? "produto" : "produtos"}.`
+          `Dono atualizado em ${count} ${count === 1 ? "joia" : "joias"}.`
         );
       }
       setAssignMode(null);
     } catch (err) {
-      console.error("Erro ao atribuir responsável:", err);
+      console.error("Erro ao atribuir dono:", err);
       const rawErr = err as { message?: string; code?: string } | null;
       const msg = err instanceof Error ? err.message : rawErr?.message ?? "";
       if (rawErr?.code === "42703" || /created_by/i.test(msg)) {
@@ -176,7 +176,7 @@ export function ProductsView() {
           "A coluna 'created_by' ainda não existe em 'products'. Execute supabase/migrations/005_products_created_by.sql no SQL Editor."
         );
       } else {
-        toast.error(`Erro ao atribuir responsável${msg ? `: ${msg}` : "."}`);
+        toast.error(`Erro ao atribuir dono${msg ? `: ${msg}` : "."}`);
       }
     }
   }
@@ -209,7 +209,7 @@ export function ProductsView() {
 
   const creatorFilterOptions = useMemo(
     () => [
-      { value: "__none__", label: "Sem responsável" },
+      { value: "__none__", label: "Sem dono" },
       ...users.map((u) => ({ value: u.id, label: u.full_name })),
     ],
     [users]
@@ -223,7 +223,7 @@ export function ProductsView() {
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl font-bold text-white">Produtos</h1>
+          <h1 className="text-lg sm:text-xl font-bold text-white leading-tight">Estoque de Joias</h1>
           <p className="text-xs text-gray-500">{products.length} produtos encontrados</p>
         </div>
         {isAdmin && (
@@ -235,7 +235,7 @@ export function ProductsView() {
                   icon={<UserCheck size={14} />}
                   onClick={() => openAssignModal("selected")}
                 >
-                  Alterar responsável ({selectedIds.size})
+                  Alterar dono ({selectedIds.size})
                 </Button>
                 <button
                   type="button"
@@ -253,7 +253,7 @@ export function ProductsView() {
         )}
       </div>
 
-      {/* Banner para adaptação rápida de produtos antigos sem responsável */}
+      {/* Banner para adaptação rápida de produtos antigos sem dono */}
       {isAdmin && !isLoading && unassignedCount > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#d4a017]/30 bg-[#d4a017]/8 px-4 py-2.5">
           <div className="flex items-center gap-2.5 text-xs">
@@ -261,8 +261,8 @@ export function ProductsView() {
             <span className="text-gray-200">
               <strong className="font-semibold text-[#f5d061]">{unassignedCount}</strong>{" "}
               {unassignedCount === 1
-                ? "produto sem usuário responsável definido."
-                : "produtos sem usuário responsável definido."}
+                ? "joia sem dono definido."
+                : "joias sem dono definido."}
             </span>
           </div>
           <Button
@@ -271,7 +271,7 @@ export function ProductsView() {
             icon={<UserCheck size={13} />}
             onClick={() => openAssignModal("unassigned")}
           >
-            Definir responsável em massa
+            Definir dono em massa
           </Button>
         </div>
       )}
@@ -320,12 +320,12 @@ export function ProductsView() {
           />
         </div>
 
-        <div className="w-44">
+        <div className="w-40">
           <FilterSelect
             value={creatorFilter}
             onChange={(val) => { setCreatorFilter(val); setPage(1); }}
             options={creatorFilterOptions}
-            placeholder="Cadastrado por"
+            placeholder="Dono"
           />
         </div>
 
@@ -410,7 +410,7 @@ export function ProductsView() {
                 <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">Produto</th>
                 <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">Categoria</th>
                 <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">Fornecedor</th>
-                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">Cadastrado por</th>
+                <th className="px-4 py-3 text-left text-xs font-medium uppercase tracking-wider text-gray-500">Dono</th>
                 <th className="px-4 py-3 text-right text-xs font-medium uppercase tracking-wider text-gray-500">Custo</th>
                 <th className="px-4 py-3 text-right text-xs font-medium uppercase tracking-wider text-gray-500">Markup</th>
                 <th className="px-4 py-3 text-right text-xs font-medium uppercase tracking-wider text-gray-500">Preço</th>
@@ -492,7 +492,7 @@ export function ProductsView() {
                           </span>
                         </div>
                       ) : (
-                        <span className="text-gray-600 italic">Não informado</span>
+                        <span className="text-gray-600 italic">Sem dono</span>
                       )}
                     </td>
                     <td className="px-4 py-3 text-right tabular-nums text-gray-300 text-xs">{formatCurrency(p.cost_usd)}</td>
@@ -592,14 +592,14 @@ export function ProductsView() {
         />
       )}
 
-      {/* Modal de atribuição de responsável em massa / lote */}
+      {/* Modal de atribuição de dono em massa / lote */}
       <Modal
         open={assignMode !== null}
         onClose={() => setAssignMode(null)}
         title={
           assignMode === "unassigned"
-            ? "Definir responsável em massa"
-            : `Alterar responsável (${selectedIds.size})`
+            ? "Definir dono em massa"
+            : `Alterar dono (${selectedIds.size})`
         }
         size="sm"
         footer={
@@ -616,11 +616,11 @@ export function ProductsView() {
         <div className="space-y-4">
           <p className="text-xs text-gray-400">
             {assignMode === "unassigned"
-              ? `Todos os ${unassignedCount} produtos que ainda estão sem usuário responsável serão atribuídos ao usuário escolhido abaixo.`
-              : `Os ${selectedIds.size} produtos selecionados terão o campo "Cadastrado por" atualizado para o usuário escolhido abaixo.`}
+              ? `Todas as ${unassignedCount} joias que ainda estão sem dono serão atribuídas ao dono escolhido abaixo.`
+              : `As ${selectedIds.size} joias selecionadas terão o campo "Dono" atualizado para o usuário escolhido abaixo.`}
           </p>
           <Select
-            label="Usuário responsável"
+            label="Dono da joia"
             value={targetUserId}
             onChange={(e) => setTargetUserId(e.target.value)}
             options={users.map((u) => ({ value: u.id, label: u.full_name }))}

@@ -291,10 +291,10 @@ export function ProductFormModal({ open, onClose, product }: ProductFormModalPro
           </div>
           <div className="mt-3">
             <Select
-              label="Cadastrado por"
+              label="Dono"
               {...register("created_by")}
               options={userOptions}
-              placeholder="Não informado"
+              placeholder="Sem dono"
             />
           </div>
         </div>

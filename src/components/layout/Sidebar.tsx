@@ -16,8 +16,8 @@ interface NavItem {
 }
 
 const navItems: NavItem[] = [
-  { to: "/",           label: "Dashboard",    icon: <LayoutDashboard size={18} /> },
-  { to: "/produtos",   label: "Produtos",     icon: <Package size={18} /> },
+  { to: "/",           label: "Dashboard",        icon: <LayoutDashboard size={18} /> },
+  { to: "/produtos",   label: "Estoque de Joias", icon: <Package size={18} /> },
   { to: "/fornecedores", label: "Fornecedores / Fonte", icon: <Truck size={18} /> },
   { to: "/estoque",    label: "Movimentações", icon: <BarChart2 size={18} /> },
   { to: "/notas-fiscais", label: "Notas Fiscais", icon: <Receipt size={18} /> },
