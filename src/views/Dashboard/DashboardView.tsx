@@ -62,7 +62,7 @@ export function DashboardView() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-bold text-white">Dashboard</h1>
-          <p className="text-xs text-gray-500">Indicadores em tempo real · FAMI Estoque</p>
+          <p className="text-xs text-gray-500">Indicadores em tempo real · FAME Estoque</p>
         </div>
         <Button variant="ghost" size="sm" icon={<RefreshCw size={14} />} onClick={refresh}>
           Atualizar

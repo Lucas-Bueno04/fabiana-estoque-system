@@ -71,7 +71,7 @@ describe("Sidebar — modo recolhido", () => {
 
   it("hides brand text when collapsed", () => {
     renderSidebar(true);
-    expect(screen.queryByText("FAMI")).not.toBeInTheDocument();
+    expect(screen.queryByText("FAME")).not.toBeInTheDocument();
   });
 });
 
