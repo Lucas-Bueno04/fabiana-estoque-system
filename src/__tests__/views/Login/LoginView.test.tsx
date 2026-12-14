@@ -35,7 +35,7 @@ describe("LoginView — renderização", () => {
 
   it("renders logo/brand text", () => {
     renderLogin();
-    expect(screen.getByText("FAME ERP")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "FAME ERP" })).toBeInTheDocument();
   });
 
   it("renders email and password fields", () => {

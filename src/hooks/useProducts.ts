@@ -29,8 +29,33 @@ export function useProduct(id: string) {
 
 export function useCreateProduct() {
   const qc = useQueryClient();
+  const { user } = useAuth();
   return useMutation({
-    mutationFn: productsService.create.bind(productsService),
+    mutationFn: (payload: Parameters<typeof productsService.create>[0]) =>
+      productsService.create({
+        ...payload,
+        created_by: payload.created_by !== undefined ? payload.created_by : user?.id ?? null,
+      }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["products"] }),
+  });
+}
+
+export function useAssignProductCreator() {
+  const qc = useQueryClient();
+  const { user } = useAuth();
+  return useMutation({
+    mutationFn: ({ productIds, creatorUserId }: { productIds: string[]; creatorUserId: string }) =>
+      productsService.assignCreatedBy(productIds, creatorUserId, user!.id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["products"] }),
+  });
+}
+
+export function useAssignCreatorToUnassigned() {
+  const qc = useQueryClient();
+  const { user } = useAuth();
+  return useMutation({
+    mutationFn: (creatorUserId: string) =>
+      productsService.assignCreatedByToUnassigned(creatorUserId, user!.id),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["products"] }),
   });
 }

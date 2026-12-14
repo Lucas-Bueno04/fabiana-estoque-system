@@ -10,6 +10,8 @@ import { Textarea } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { useCreateProduct, useUpdateProduct, useUploadProductImage } from "@/hooks/useProducts";
 import { useSuppliers } from "@/hooks/useSuppliers";
+import { useUsers } from "@/hooks/useUsers";
+import { useAuth } from "@/contexts/AuthContext";
 import type { Product } from "@/types/database";
 import { toast } from "sonner";
 
@@ -19,6 +21,7 @@ const schema = z.object({
   description: z.string().optional(),
   category: z.string().optional(),
   supplier_id: z.string().optional(),
+  created_by: z.string().optional(),
   cost_usd: z.coerce.number().min(0, "Custo inválido"),
   markup: z.coerce.number().min(0.01, "Markup inválido"),
   min_stock: z.coerce.number().int().min(0),
@@ -31,6 +34,7 @@ type FormData = {
   description?: string;
   category?: string;
   supplier_id?: string;
+  created_by?: string;
   cost_usd: number;
   markup: number;
   min_stock: number;
@@ -45,10 +49,12 @@ interface ProductFormModalProps {
 
 export function ProductFormModal({ open, onClose, product }: ProductFormModalProps) {
   const isEdit = !!product;
+  const { user } = useAuth();
   const createMut = useCreateProduct();
   const updateMut = useUpdateProduct();
   const uploadMut = useUploadProductImage();
   const { data: suppliers = [] } = useSuppliers();
+  const { data: users = [] } = useUsers();
 
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
@@ -69,6 +75,7 @@ export function ProductFormModal({ open, onClose, product }: ProductFormModalPro
           description: product.description ?? "",
           category: product.category ?? "",
           supplier_id: product.supplier_id ?? "",
+          created_by: product.created_by ?? "",
           cost_usd: product.cost_usd,
           markup: product.markup,
           min_stock: product.min_stock,
@@ -76,12 +83,18 @@ export function ProductFormModal({ open, onClose, product }: ProductFormModalPro
         });
         setImagePreview(product.image_url ?? null);
       } else {
-        reset({ status: "active", markup: 2.0, min_stock: 5, cost_usd: 0 });
+        reset({
+          status: "active",
+          markup: 2.0,
+          min_stock: 5,
+          cost_usd: 0,
+          created_by: user?.id ?? "",
+        });
         setImagePreview(null);
       }
       setImageFile(null);
     }
-  }, [open, product, reset]);
+  }, [open, product, reset, user?.id]);
 
   const costUsd = watch("cost_usd") ?? 0;
   const markup = watch("markup") ?? 0;
@@ -141,6 +154,7 @@ export function ProductFormModal({ open, onClose, product }: ProductFormModalPro
 
   const isPending = createMut.isPending || updateMut.isPending || uploadMut.isPending;
   const supplierOptions = suppliers.map((s) => ({ value: s.id, label: s.name }));
+  const userOptions = users.map((u) => ({ value: u.id, label: u.full_name }));
 
   return (
     <Drawer
@@ -273,6 +287,14 @@ export function ProductFormModal({ open, onClose, product }: ProductFormModalPro
                 { value: "active", label: "Ativo" },
                 { value: "inactive", label: "Inativo" },
               ]}
+            />
+          </div>
+          <div className="mt-3">
+            <Select
+              label="Cadastrado por"
+              {...register("created_by")}
+              options={userOptions}
+              placeholder="Não informado"
             />
           </div>
         </div>

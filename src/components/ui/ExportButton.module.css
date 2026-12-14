@@ -1,0 +1,133 @@
+.button {
+  --width: 136px;
+  --height: 36px;
+  --tooltip-height: 30px;
+  --tooltip-width: 112px;
+  --gap-between-tooltip-to-button: 14px;
+  --button-color: #1c1c1c;
+  --tooltip-color: #e8b82a;
+  width: var(--width);
+  height: var(--height);
+  background: var(--button-color);
+  border: 1px solid #3a3a3a;
+  position: relative;
+  text-align: center;
+  border-radius: 0.45em;
+  font-family: var(--font-sans);
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.3s, border-color 0.3s;
+}
+
+.button::before {
+  position: absolute;
+  content: attr(data-tooltip);
+  width: var(--tooltip-width);
+  height: var(--tooltip-height);
+  background-color: var(--tooltip-color);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #0f0f0f;
+  border-radius: 0.35em;
+  line-height: var(--tooltip-height);
+  top: calc(var(--height) + var(--gap-between-tooltip-to-button) + 10px);
+  left: calc(50% - var(--tooltip-width) / 2);
+  pointer-events: none;
+  z-index: 30;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+.button::after {
+  position: absolute;
+  content: "";
+  width: 0;
+  height: 0;
+  border: 8px solid transparent;
+  border-bottom-color: var(--tooltip-color);
+  left: calc(50% - 8px);
+  top: calc(100% + var(--gap-between-tooltip-to-button) - 6px);
+  pointer-events: none;
+  z-index: 30;
+}
+
+.button::after,
+.button::before {
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.4s;
+}
+
+.buttonWrapper {
+  overflow: hidden;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.text,
+.icon {
+  overflow: hidden;
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: top 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.text {
+  top: 0;
+  color: #e5e7eb;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.icon {
+  top: 100%;
+  color: #0f0f0f;
+}
+
+.icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.button:hover:not(:disabled) {
+  background: #d4a017;
+  border-color: #e8b82a;
+}
+
+.button:hover:not(:disabled) .text {
+  top: -100%;
+}
+
+.button:hover:not(:disabled) .icon {
+  top: 0;
+}
+
+.button:hover:not(:disabled)::before,
+.button:hover:not(:disabled)::after {
+  opacity: 1;
+  visibility: visible;
+}
+
+.button:hover:not(:disabled)::after {
+  top: calc(var(--height) + var(--gap-between-tooltip-to-button) - 16px);
+}
+
+.button:hover:not(:disabled)::before {
+  top: calc(var(--height) + var(--gap-between-tooltip-to-button));
+}
+
+.button:focus-visible {
+  outline: 2px solid #d4a017;
+  outline-offset: 2px;
+}
+
+.button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}

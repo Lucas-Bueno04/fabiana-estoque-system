@@ -1,0 +1,123 @@
+.container {
+  display: inline-block;
+  position: relative;
+  cursor: pointer;
+  font-size: 20px;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sm {
+  font-size: 13px;
+}
+
+.md {
+  font-size: 20px;
+}
+
+.lg {
+  font-size: 24px;
+}
+
+.disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.container input {
+  position: absolute;
+  opacity: 0;
+  cursor: pointer;
+  height: 0;
+  width: 0;
+}
+
+.container input:disabled {
+  cursor: not-allowed;
+}
+
+.checkmark {
+  display: block;
+  position: relative;
+  top: 0;
+  left: 0;
+  height: 1.6em;
+  width: 1.6em;
+
+  border-radius: 38%;
+
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+
+  box-shadow:
+    0 8px 20px rgba(0, 0, 0, 0.12),
+    0 2px 6px rgba(0, 0, 0, 0.08),
+    inset 0 1px 2px rgba(255, 255, 255, 0.5),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.1);
+
+  transition:
+    transform 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+    background 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.container:hover input:not(:checked):not(:disabled) ~ .checkmark {
+  background: rgba(212, 160, 23, 0.14);
+  border-color: rgba(212, 160, 23, 0.45);
+  transform: translateY(-1px);
+  box-shadow:
+    0 12px 24px rgba(0, 0, 0, 0.2),
+    0 4px 8px rgba(0, 0, 0, 0.12),
+    inset 0 1.5px 3px rgba(232, 184, 42, 0.4);
+}
+
+.container input:checked ~ .checkmark {
+  transform: scale(1.22);
+
+  background: linear-gradient(
+    145deg,
+    #e8b82a 0%,
+    #d4a017 50%,
+    #8f6506 100%
+  );
+  border-color: rgba(232, 184, 42, 0.65);
+
+  box-shadow:
+    0 12px 28px rgba(212, 160, 23, 0.45),
+    0 4px 10px rgba(212, 160, 23, 0),
+    inset 0 2px 4px rgba(255, 255, 255, 0.55),
+    inset 0 -2px 6px rgba(232, 184, 42, 0.35);
+}
+
+.container input:focus-visible ~ .checkmark {
+  outline: 2px solid rgba(212, 160, 23, 0.75);
+  outline-offset: 2px;
+}
+
+.checkmark:after {
+  content: "";
+  position: absolute;
+  left: 0.53em;
+  top: 0.3em;
+  width: 0.32em;
+  height: 0.64em;
+  border: solid #ffffff;
+  border-width: 0 0.16em 0.16em 0;
+  border-radius: 2px;
+  transform: rotate(45deg) scale(0.3);
+  opacity: 0;
+
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.3));
+  transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.container input:checked ~ .checkmark:after {
+  opacity: 1;
+  transform: rotate(45deg) scale(1);
+}
+
+.container:active input:not(:disabled) ~ .checkmark {
+  transform: scale(0.92);
+  transition: transform 0.15s ease-out;
+}

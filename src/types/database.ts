@@ -43,6 +43,11 @@ export interface Database {
         Insert: Omit<AuditLog, "id" | "created_at">;
         Update: never;
       };
+      invoices: {
+        Row: Invoice;
+        Insert: Omit<Invoice, "id" | "created_at" | "profile" | "sale">;
+        Update: Partial<Omit<Invoice, "id" | "created_at" | "profile" | "sale">>;
+      };
     };
     Views: Record<string, never>;
     Functions: Record<string, never>;
@@ -50,6 +55,7 @@ export interface Database {
       user_role: "admin" | "user";
       stock_movement_type: "purchase" | "sale" | "adjustment" | "loss" | "return";
       product_status: "active" | "inactive";
+      invoice_status: "authorized" | "pending" | "cancelled";
     };
   };
 }
@@ -93,8 +99,10 @@ export interface Product {
   stock_quantity: number;
   min_stock: number;
   status: "active" | "inactive";
+  created_by?: string | null;
   created_at: string;
   supplier?: Supplier;
+  creator?: Pick<Profile, "id" | "full_name"> | null;
 }
 
 export type StockMovementType = "purchase" | "sale" | "adjustment" | "loss" | "return";
@@ -177,4 +185,43 @@ export interface DashboardStats {
   avg_ticket_usd: number;
   total_stock_items: number;
   low_stock_count: number;
+}
+
+export type InvoiceStatus = "authorized" | "pending" | "cancelled";
+export type InvoiceCurrency = "BRL" | "USD";
+export type InvoiceType = "entry" | "exit";
+
+export interface InvoiceProductLink {
+  id: string;
+  invoice_id: string;
+  product_id: string;
+  quantity: number;
+  created_at: string;
+  product?: Pick<Product, "id" | "name" | "code" | "category" | "image_url">;
+}
+
+export interface Invoice {
+  id: string;
+  invoice_number: string;
+  series: string | null;
+  access_key: string | null;
+  issue_date: string;
+  client_name: string | null;
+  amount: number;
+  currency: InvoiceCurrency;
+  status: InvoiceStatus;
+  type?: InvoiceType;
+  sale_id: string | null;
+  user_id: string;
+  pdf_path: string | null;
+  pdf_name: string | null;
+  xml_path: string | null;
+  xml_name: string | null;
+  image_path: string | null;
+  image_name: string | null;
+  notes: string | null;
+  created_at: string;
+  profile?: Pick<Profile, "id" | "full_name">;
+  sale?: Pick<Sale, "id" | "sale_number" | "client_name" | "total_usd" | "total_brl">;
+  linked_products?: InvoiceProductLink[];
 }

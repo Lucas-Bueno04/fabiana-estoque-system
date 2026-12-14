@@ -8,6 +8,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/produtos":      "Produtos",
   "/fornecedores":  "Fornecedores",
   "/estoque":       "Movimentações",
+  "/notas-fiscais": "Notas Fiscais",
   "/financeiro":    "Financeiro",
   "/relatorios":    "Relatórios",
   "/usuarios":      "Usuários",

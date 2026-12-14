@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Navigate } from "react-router-dom";
-import { Gem, Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { FameIconBadge } from "@/components/ui/FameLogo";
 
 export function LoginView() {
   const { user, signIn } = useAuth();
@@ -35,11 +36,12 @@ export function LoginView() {
       <div className="relative w-full max-w-sm">
         {/* Logo */}
         <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#d4a017]">
-            <Gem size={28} className="text-black" />
-          </div>
-          <h1 className="text-2xl font-bold text-white">FAME ERP</h1>
-          <p className="mt-1 text-sm text-gray-500">Sistema de Gestão de Joias</p>
+          <FameIconBadge className="mx-auto mb-4 h-16 w-16 rounded-2xl" iconSize={36} />
+          <h1 className="text-2xl font-extrabold tracking-wide text-white">
+            FAME <span className="text-[#e8b82a]">ERP</span>
+          </h1>
+          <div className="mx-auto mt-3 h-px w-48 bg-gradient-to-r from-transparent via-[#d4a017]/60 to-transparent" />
+          <p className="mt-2.5 text-sm text-gray-500">Sistema de Gestão de Joias</p>
         </div>
 
         {/* Form */}

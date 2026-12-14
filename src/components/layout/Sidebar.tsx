@@ -2,10 +2,11 @@ import { NavLink } from "react-router-dom";
 import {
   LayoutDashboard, Package, Truck, BarChart2,
   DollarSign, Users, Settings, FileText, ChevronLeft, ChevronRight,
-  Gem
+  Receipt
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
+import { FameDiamondIcon, FameGeometricAccent, FameIconBadge } from "@/components/ui/FameLogo";
 
 interface NavItem {
   to: string;
@@ -19,6 +20,7 @@ const navItems: NavItem[] = [
   { to: "/produtos",   label: "Produtos",     icon: <Package size={18} /> },
   { to: "/fornecedores", label: "Fornecedores / Fonte", icon: <Truck size={18} /> },
   { to: "/estoque",    label: "Movimentações", icon: <BarChart2 size={18} /> },
+  { to: "/notas-fiscais", label: "Notas Fiscais", icon: <Receipt size={18} /> },
   { to: "/financeiro", label: "Financeiro",   icon: <DollarSign size={18} /> },
   { to: "/relatorios", label: "Relatórios",   icon: <FileText size={18} /> },
   { to: "/usuarios",   label: "Usuários",     icon: <Users size={18} /> },
@@ -40,17 +42,26 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
     )}>
       {/* Logo */}
       <div className={cn(
-        "flex items-center border-b border-[#2a2a2a] px-3 py-4",
-        collapsed ? "justify-center" : "gap-2 px-4"
+        "relative flex items-center overflow-hidden bg-[#121212] py-3.5",
+        collapsed ? "justify-center px-2" : "gap-2.5 px-4"
       )}>
-        <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-[#d4a017]">
-          <Gem size={16} className="text-black" />
-        </div>
         {!collapsed && (
-          <span className="text-sm font-bold tracking-wide text-white">
-            FAME <span className="text-[#d4a017]">ERP</span>
-          </span>
+          <FameGeometricAccent className="absolute inset-y-0 right-0 h-full w-28 opacity-80" />
         )}
+        {collapsed ? (
+          <FameIconBadge className="h-9 w-9" iconSize={20} />
+        ) : (
+          <div className="relative z-10 flex items-center gap-2.5">
+            <FameDiamondIcon size={26} />
+            <span className="text-base font-extrabold tracking-wide text-white">
+              FAME <span className="text-[#e8b82a]">ERP</span>
+            </span>
+          </div>
+        )}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-[#d4a017]/60 to-transparent"
+        />
       </div>
 
       {/* Nav */}

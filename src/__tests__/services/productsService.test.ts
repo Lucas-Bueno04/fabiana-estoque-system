@@ -23,7 +23,7 @@ const mockProduct: Product = {
 
 function makeChain(result: { data?: unknown; error?: unknown }) {
   const chain: Record<string, unknown> = {};
-  ["select", "eq", "order", "ilike", "update", "insert", "delete", "single", "filter"].forEach((m) => {
+  ["select", "eq", "order", "ilike", "update", "insert", "delete", "single", "filter", "in", "is", "gte", "lte", "not"].forEach((m) => {
     chain[m] = vi.fn().mockReturnValue(chain);
   });
   chain.then = (cb: (v: unknown) => void) => Promise.resolve(result).then(cb);
@@ -64,6 +64,26 @@ describe("productsService.list", () => {
 
     await productsService.list({ status: "active" });
     expect(supabase.from).toHaveBeenCalledWith("products");
+  });
+
+  it("assigns created_by in bulk to selected products", async () => {
+    const q = makeChain({ data: [{ id: "prod-1" }, { id: "prod-2" }], error: null });
+    vi.mocked(supabase.from).mockReturnValue(q as never);
+
+    const count = await productsService.assignCreatedBy(["prod-1", "prod-2"], "user-2", "admin-1");
+    expect(count).toBe(2);
+    expect(q.update).toHaveBeenCalledWith({ created_by: "user-2" });
+    expect(q.in).toHaveBeenCalledWith("id", ["prod-1", "prod-2"]);
+  });
+
+  it("assigns created_by to all unassigned products", async () => {
+    const q = makeChain({ data: [{ id: "prod-1" }], error: null });
+    vi.mocked(supabase.from).mockReturnValue(q as never);
+
+    const count = await productsService.assignCreatedByToUnassigned("user-2", "admin-1");
+    expect(count).toBe(1);
+    expect(q.update).toHaveBeenCalledWith({ created_by: "user-2" });
+    expect(q.is).toHaveBeenCalledWith("created_by", null);
   });
 });
 

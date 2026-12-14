@@ -8,7 +8,7 @@ interface ModalProps {
   onClose: () => void;
   title: string;
   children: React.ReactNode;
-  size?: "sm" | "md" | "lg" | "xl";
+  size?: "sm" | "md" | "lg" | "xl" | "2xl";
   footer?: React.ReactNode;
 }
 
@@ -29,6 +29,7 @@ export function Modal({ open, onClose, title, children, size = "md", footer }: M
     md: "max-w-lg",
     lg: "max-w-2xl",
     xl: "max-w-4xl",
+    "2xl": "max-w-5xl",
   };
 
   return (
@@ -50,7 +51,7 @@ export function Modal({ open, onClose, title, children, size = "md", footer }: M
             <X className="h-4 w-4" />
           </button>
         </div>
-        <div className="max-h-[70vh] overflow-y-auto px-5 py-4">
+        <div className="max-h-[80vh] overflow-y-auto px-5 py-4">
           {children}
         </div>
         {footer && (

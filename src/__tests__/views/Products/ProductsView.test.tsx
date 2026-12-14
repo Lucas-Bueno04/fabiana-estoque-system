@@ -21,8 +21,10 @@ const mockProducts = [
     stock_quantity: 10,
     min_stock: 5,
     status: "active" as const,
+    created_by: "admin-1",
     created_at: "2024-01-01T00:00:00Z",
     supplier: { name: "Gold Source" },
+    creator: { id: "admin-1", full_name: "Fabiana" },
   },
   {
     id: "prod-2",
@@ -38,8 +40,10 @@ const mockProducts = [
     stock_quantity: 2,
     min_stock: 5,
     status: "active" as const,
+    created_by: null,
     created_at: "2024-01-02T00:00:00Z",
     supplier: null,
+    creator: null,
   },
 ];
 
@@ -194,5 +198,48 @@ describe("ProductsView — exclusão", () => {
     await waitFor(() => {
       expect(screen.getByText("Excluir Produto")).toBeInTheDocument();
     });
+  });
+});
+
+describe("ProductsView — responsável pelo cadastro e paginação", () => {
+  beforeEach(() => {
+    mockAuth(true);
+    vi.spyOn(useProductsHook, "useProducts").mockReturnValue({ data: mockProducts, isLoading: false } as never);
+    vi.spyOn(useProductsHook, "useDeleteProduct").mockReturnValue({ mutateAsync: vi.fn(), isPending: false } as never);
+  });
+
+  it("displays creator name and unassigned indicator", () => {
+    renderView();
+    expect(screen.getByText("Fabiana")).toBeInTheDocument();
+    expect(screen.getByText("Não informado")).toBeInTheDocument();
+  });
+
+  it("shows bulk assign banner when products have no creator", () => {
+    renderView();
+    expect(screen.getByText("Definir responsável em massa")).toBeInTheDocument();
+  });
+
+  it("paginates products and allows selecting up to 100 per page", () => {
+    const manyProducts = Array.from({ length: 55 }, (_, idx) => ({
+      ...mockProducts[0],
+      id: `prod-${idx + 1}`,
+      code: `J${String(idx + 1).padStart(3, "0")}`,
+      name: `Joia ${idx + 1}`,
+    }));
+    vi.spyOn(useProductsHook, "useProducts").mockReturnValue({ data: manyProducts, isLoading: false } as never);
+
+    renderView();
+    // Padrão: 50 por página
+    expect(screen.getByText("1 – 50 de 55 produtos")).toBeInTheDocument();
+    expect(screen.getByText("1 / 2")).toBeInTheDocument();
+
+    // Avança para página 2
+    fireEvent.click(screen.getByLabelText("Próxima página"));
+    expect(screen.getByText("51 – 55 de 55 produtos")).toBeInTheDocument();
+
+    // Troca para 100 por página (exibe todos os 55 na página 1)
+    fireEvent.change(screen.getByLabelText("Itens por página"), { target: { value: "100" } });
+    expect(screen.getByText("1 – 55 de 55 produtos")).toBeInTheDocument();
+    expect(screen.getByText("1 / 1")).toBeInTheDocument();
   });
 });
