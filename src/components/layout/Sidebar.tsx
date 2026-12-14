@@ -54,7 +54,7 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
           <div className="relative z-10 flex items-center gap-2">
             <FameDiamondIcon size={24} />
             <span className="text-sm font-extrabold tracking-wide text-white whitespace-nowrap">
-              FABIANA <span className="text-[#e8b82a]">ESTOQUE</span>
+              FAMI <span className="text-[#e8b82a]">ESTOQUE</span>
             </span>
           </div>
         )}

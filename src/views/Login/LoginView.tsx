@@ -38,7 +38,7 @@ export function LoginView() {
         <div className="mb-8 text-center">
           <FameIconBadge className="mx-auto mb-4 h-16 w-16 rounded-2xl" iconSize={36} />
           <h1 className="text-2xl font-extrabold tracking-wide text-white">
-            FABIANA <span className="text-[#e8b82a]">ESTOQUE</span>
+            FAMI <span className="text-[#e8b82a]">ESTOQUE</span>
           </h1>
           <div className="mx-auto mt-3 h-px w-48 bg-gradient-to-r from-transparent via-[#d4a017]/60 to-transparent" />
           <p className="mt-2.5 text-sm text-gray-500">Sistema de Gestão de Joias</p>
@@ -85,7 +85,7 @@ export function LoginView() {
         </div>
 
         <p className="mt-6 text-center text-xs text-gray-600">
-          © {new Date().getFullYear()} Fabiana Estoque. Todos os direitos reservados.
+          © {new Date().getFullYear()} FAMI Estoque. Todos os direitos reservados.
         </p>
       </div>
     </div>
