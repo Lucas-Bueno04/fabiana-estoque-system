@@ -19,7 +19,7 @@ const PAGE_TITLES: Record<string, string> = {
 export function AppLayout() {
   const [collapsed, setCollapsed] = useState(false);
   const location = useLocation();
-  const title = PAGE_TITLES[location.pathname] ?? "Fátima Estoque";
+  const title = PAGE_TITLES[location.pathname] ?? "Fabiana Estoque";
 
   return (
     <div className="flex h-screen overflow-hidden bg-[#0f0f0f]">
