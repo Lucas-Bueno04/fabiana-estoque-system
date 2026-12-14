@@ -27,7 +27,7 @@ export function ReportsView() {
 
     doc.setFontSize(18);
     doc.setTextColor(212, 160, 23);
-    doc.text("FAME ERP", 14, 20);
+    doc.text("Fátima Estoque", 14, 20);
 
     doc.setFontSize(14);
     doc.setTextColor(0, 0, 0);

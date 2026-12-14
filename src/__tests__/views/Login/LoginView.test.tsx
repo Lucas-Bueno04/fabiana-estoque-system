@@ -35,7 +35,7 @@ describe("LoginView — renderização", () => {
 
   it("renders logo/brand text", () => {
     renderLogin();
-    expect(screen.getByRole("heading", { name: "FAME ERP" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "FÁTIMA ESTOQUE" })).toBeInTheDocument();
   });
 
   it("renders email and password fields", () => {
@@ -108,7 +108,7 @@ describe("LoginView — já autenticado", () => {
     mockAuth({ user: { id: "user-1" } as never });
     renderLogin();
     expect(screen.getByText("Dashboard")).toBeInTheDocument();
-    expect(screen.queryByText("FAME ERP")).not.toBeInTheDocument();
+    expect(screen.queryByText("FÁTIMA ESTOQUE")).not.toBeInTheDocument();
   });
 });
 

@@ -51,10 +51,10 @@ export function Sidebar({ collapsed, onToggle }: SidebarProps) {
         {collapsed ? (
           <FameIconBadge className="h-9 w-9" iconSize={20} />
         ) : (
-          <div className="relative z-10 flex items-center gap-2.5">
-            <FameDiamondIcon size={26} />
-            <span className="text-base font-extrabold tracking-wide text-white">
-              FAME <span className="text-[#e8b82a]">ERP</span>
+          <div className="relative z-10 flex items-center gap-2">
+            <FameDiamondIcon size={24} />
+            <span className="text-sm font-extrabold tracking-wide text-white whitespace-nowrap">
+              FÁTIMA <span className="text-[#e8b82a]">ESTOQUE</span>
             </span>
           </div>
         )}

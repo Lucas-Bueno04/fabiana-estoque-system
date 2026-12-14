@@ -28,7 +28,7 @@ describe("Sidebar — navegação para usuário comum", () => {
 
   it("renders brand logo text when expanded", () => {
     renderSidebar(false);
-    expect(screen.getByText("ERP")).toBeInTheDocument();
+    expect(screen.getByText("ESTOQUE")).toBeInTheDocument();
   });
 
   it("renders standard nav items", () => {
@@ -71,7 +71,7 @@ describe("Sidebar — modo recolhido", () => {
 
   it("hides brand text when collapsed", () => {
     renderSidebar(true);
-    expect(screen.queryByText("FAME")).not.toBeInTheDocument();
+    expect(screen.queryByText("FÁTIMA")).not.toBeInTheDocument();
   });
 });
 
