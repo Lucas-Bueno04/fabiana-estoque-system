@@ -49,11 +49,11 @@ export function calculateSaleProfitBreakdown(sale: Sale): SaleProfitBreakdown {
     const profit = Number(item.profit_usd) || 0;
     totalProfitUsd += profit;
 
-    const ownerId = item.product?.created_by ?? null;
+    const ownerId = item.product?.owner_id ?? item.product?.created_by ?? null;
     if (ownerId) {
       hasOwnedItem = true;
       ownerProfitUsd += profit;
-      const name = item.product?.creator?.full_name;
+      const name = item.product?.owner?.name ?? item.product?.creator?.full_name;
       if (name) ownerNamesSet.add(name);
     } else {
       hasSplitItem = true;
@@ -158,9 +158,10 @@ export function aggregateFinancialDistribution(sales: Sale[]) {
 
     for (const item of items) {
       const profit = Number(item.profit_usd) || 0;
-      const ownerId = item.product?.created_by ?? null;
+      const ownerId = item.product?.owner_id ?? item.product?.created_by ?? null;
       if (ownerId) {
-        const ownerName = item.product?.creator?.full_name ?? "Dono da joia";
+        const ownerName =
+          item.product?.owner?.name ?? item.product?.creator?.full_name ?? "Dono da joia";
         addPersonProfit(ownerId, ownerName, profit, 0, countedSales, sale.id);
       } else {
         const sellerShare = profit * (1 - splitA);

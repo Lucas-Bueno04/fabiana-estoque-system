@@ -2,7 +2,7 @@ import { NavLink } from "react-router-dom";
 import {
   LayoutDashboard, Package, Truck, BarChart2,
   DollarSign, Users, Settings, FileText, ChevronLeft, ChevronRight,
-  Receipt
+  Receipt, Crown
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
@@ -25,6 +25,7 @@ const navItems: NavItem[] = [
   { to: "/relatorios", label: "Relatórios",   icon: <FileText size={18} /> },
   { to: "/usuarios",   label: "Usuários",     icon: <Users size={18} /> },
   { to: "/configuracoes", label: "Config.",   icon: <Settings size={18} /> },
+  { to: "/donos",      label: "Donos",            icon: <Crown size={18} /> },
 ];
 
 interface SidebarProps {

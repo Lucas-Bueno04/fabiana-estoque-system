@@ -10,8 +10,7 @@ import { Textarea } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { useCreateProduct, useUpdateProduct, useUploadProductImage } from "@/hooks/useProducts";
 import { useSuppliers } from "@/hooks/useSuppliers";
-import { useUsers } from "@/hooks/useUsers";
-import { useAuth } from "@/contexts/AuthContext";
+import { useOwners } from "@/hooks/useOwners";
 import type { Product } from "@/types/database";
 import { toast } from "sonner";
 
@@ -21,7 +20,7 @@ const schema = z.object({
   description: z.string().optional(),
   category: z.string().optional(),
   supplier_id: z.string().optional(),
-  created_by: z.string().optional(),
+  owner_id: z.string().optional(),
   cost_usd: z.coerce.number().min(0, "Custo inválido"),
   markup: z.coerce.number().min(0.01, "Markup inválido"),
   min_stock: z.coerce.number().int().min(0),
@@ -34,7 +33,7 @@ type FormData = {
   description?: string;
   category?: string;
   supplier_id?: string;
-  created_by?: string;
+  owner_id?: string;
   cost_usd: number;
   markup: number;
   min_stock: number;
@@ -49,12 +48,11 @@ interface ProductFormModalProps {
 
 export function ProductFormModal({ open, onClose, product }: ProductFormModalProps) {
   const isEdit = !!product;
-  const { user } = useAuth();
   const createMut = useCreateProduct();
   const updateMut = useUpdateProduct();
   const uploadMut = useUploadProductImage();
   const { data: suppliers = [] } = useSuppliers();
-  const { data: users = [] } = useUsers();
+  const { data: owners = [] } = useOwners(true);
 
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
@@ -75,7 +73,7 @@ export function ProductFormModal({ open, onClose, product }: ProductFormModalPro
           description: product.description ?? "",
           category: product.category ?? "",
           supplier_id: product.supplier_id ?? "",
-          created_by: product.created_by ?? "",
+          owner_id: product.owner_id ?? "",
           cost_usd: product.cost_usd,
           markup: product.markup,
           min_stock: product.min_stock,
@@ -88,13 +86,13 @@ export function ProductFormModal({ open, onClose, product }: ProductFormModalPro
           markup: 2.0,
           min_stock: 5,
           cost_usd: 0,
-          created_by: user?.id ?? "",
+          owner_id: "",
         });
         setImagePreview(null);
       }
       setImageFile(null);
     }
-  }, [open, product, reset, user?.id]);
+  }, [open, product, reset]);
 
   const costUsd = watch("cost_usd") ?? 0;
   const markup = watch("markup") ?? 0;
@@ -154,7 +152,7 @@ export function ProductFormModal({ open, onClose, product }: ProductFormModalPro
 
   const isPending = createMut.isPending || updateMut.isPending || uploadMut.isPending;
   const supplierOptions = suppliers.map((s) => ({ value: s.id, label: s.name }));
-  const userOptions = users.map((u) => ({ value: u.id, label: u.full_name }));
+  const ownerOptions = owners.map((o) => ({ value: o.id, label: o.name }));
 
   return (
     <Drawer
@@ -292,8 +290,8 @@ export function ProductFormModal({ open, onClose, product }: ProductFormModalPro
           <div className="mt-3">
             <Select
               label="Dono"
-              {...register("created_by")}
-              options={userOptions}
+              {...register("owner_id")}
+              options={ownerOptions}
               placeholder="Sem dono"
             />
           </div>

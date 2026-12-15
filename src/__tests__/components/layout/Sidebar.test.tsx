@@ -35,6 +35,7 @@ describe("Sidebar — navegação para usuário comum", () => {
     renderSidebar(false);
     expect(screen.getByText("Dashboard")).toBeInTheDocument();
     expect(screen.getByText("Estoque de Joias")).toBeInTheDocument();
+    expect(screen.getByText("Donos")).toBeInTheDocument();
     expect(screen.getByText("Fornecedores / Fonte")).toBeInTheDocument();
     expect(screen.getByText("Movimentações")).toBeInTheDocument();
     expect(screen.getByText("Notas Fiscais")).toBeInTheDocument();

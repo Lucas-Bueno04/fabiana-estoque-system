@@ -6,6 +6,7 @@ import { Topbar } from "./Topbar";
 const PAGE_TITLES: Record<string, string> = {
   "/":              "Dashboard",
   "/produtos":      "Estoque de Joias",
+  "/donos":         "Donos",
   "/fornecedores":  "Fornecedores",
   "/estoque":       "Movimentações",
   "/notas-fiscais": "Notas Fiscais",

@@ -7,6 +7,7 @@ export interface ProductFilters {
   supplierId?: string;
   search?: string;
   category?: string;
+  ownerId?: string; // UUID ou "__none__" para produtos sem dono
   createdBy?: string; // UUID ou "__none__" para produtos sem responsável
   costMin?: number;
   costMax?: number;
@@ -16,10 +17,15 @@ export interface ProductFilters {
 
 const PRODUCT_BASE_SELECT = "*, supplier:suppliers(id, name)";
 const PRODUCT_WITH_CREATOR_SELECT = "*, supplier:suppliers(id, name), creator:profiles(id, full_name)";
+const PRODUCT_WITH_OWNER_SELECT = "*, supplier:suppliers(id, name), owner:owners(id, name), creator:profiles(id, full_name)";
 
 export const productsService = {
   async list(filters?: ProductFilters): Promise<Product[]> {
-    const buildQuery = (selectClause: string, includeCreatedByFilter: boolean) => {
+    const buildQuery = (
+      selectClause: string,
+      includeOwnerFilter: boolean,
+      includeCreatedByFilter: boolean
+    ) => {
       let q = supabase
         .from("products")
         .select(selectClause)
@@ -29,6 +35,13 @@ export const productsService = {
       if (filters?.supplierId) q = q.eq("supplier_id", filters.supplierId);
       if (filters?.search) q = q.ilike("name", `%${filters.search}%`);
       if (filters?.category) q = q.eq("category", filters.category);
+      if (includeOwnerFilter && filters?.ownerId) {
+        if (filters.ownerId === "__none__") {
+          q = q.is("owner_id", null);
+        } else {
+          q = q.eq("owner_id", filters.ownerId);
+        }
+      }
       if (includeCreatedByFilter && filters?.createdBy) {
         if (filters.createdBy === "__none__") {
           q = q.is("created_by", null);
@@ -43,12 +56,18 @@ export const productsService = {
       return q;
     };
 
-    let { data, error } = await buildQuery(PRODUCT_WITH_CREATOR_SELECT, true);
+    let { data, error } = await buildQuery(PRODUCT_WITH_OWNER_SELECT, true, true);
+    // Fallback se a migration 006_owners.sql ainda não foi executada
+    if (error && (error.code === "PGRST200" || error.code === "42703" || error.code === "42P01" || /owner/i.test(error.message ?? ""))) {
+      const fb1 = await buildQuery(PRODUCT_WITH_CREATOR_SELECT, false, true);
+      data = fb1.data;
+      error = fb1.error;
+    }
     // Fallback se a migration 005_products_created_by.sql ainda não foi executada
     if (error && (error.code === "PGRST200" || error.code === "42703" || /created_by/i.test(error.message ?? ""))) {
-      const fallback = await buildQuery(PRODUCT_BASE_SELECT, false);
-      data = fallback.data;
-      error = fallback.error;
+      const fb2 = await buildQuery(PRODUCT_BASE_SELECT, false, false);
+      data = fb2.data;
+      error = fb2.error;
     }
     if (error) throw error;
     return (data ?? []) as unknown as Product[];
@@ -82,6 +101,7 @@ export const productsService = {
     markup: number;
     min_stock: number;
     status: "active" | "inactive";
+    owner_id?: string | null;
     created_by?: string | null;
   }): Promise<Product> {
     const { data, error } = await supabase
@@ -91,6 +111,7 @@ export const productsService = {
         supplier_id: payload.supplier_id || null,
         category: payload.category || null,
         description: payload.description || null,
+        ...("owner_id" in payload ? { owner_id: payload.owner_id || null } : {}),
         ...("created_by" in payload ? { created_by: payload.created_by || null } : {}),
         stock_quantity: 0,
       })
@@ -108,6 +129,7 @@ export const productsService = {
       .update({
         ...payload,
         ...("supplier_id" in payload ? { supplier_id: payload.supplier_id || null } : {}),
+        ...("owner_id" in payload ? { owner_id: payload.owner_id || null } : {}),
         ...("created_by" in payload ? { created_by: payload.created_by || null } : {}),
       })
       .eq("id", id)
@@ -116,6 +138,47 @@ export const productsService = {
     if (error) throw error;
     await auditService.log("UPDATE", "products", id, old, data, userId);
     return data;
+  },
+
+  async assignOwner(productIds: string[], ownerId: string, actorUserId: string): Promise<number> {
+    if (productIds.length === 0) return 0;
+    const { data, error } = await supabase
+      .from("products")
+      .update({ owner_id: ownerId })
+      .in("id", productIds)
+      .select("id");
+    if (error) throw error;
+    const updatedCount = data?.length ?? productIds.length;
+    await auditService.log(
+      "UPDATE",
+      "products",
+      productIds[0],
+      null,
+      { bulk_assign_owner: ownerId, count: updatedCount },
+      actorUserId
+    );
+    return updatedCount;
+  },
+
+  async assignOwnerToUnassigned(ownerId: string, actorUserId: string): Promise<number> {
+    const { data, error } = await supabase
+      .from("products")
+      .update({ owner_id: ownerId })
+      .is("owner_id", null)
+      .select("id");
+    if (error) throw error;
+    const updatedCount = data?.length ?? 0;
+    if (updatedCount > 0) {
+      await auditService.log(
+        "UPDATE",
+        "products",
+        data![0].id,
+        null,
+        { bulk_assign_unassigned_owner: ownerId, count: updatedCount },
+        actorUserId
+      );
+    }
+    return updatedCount;
   },
 
   async assignCreatedBy(productIds: string[], creatorUserId: string, actorUserId: string): Promise<number> {

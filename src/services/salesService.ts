@@ -23,6 +23,13 @@ const SALE_WITH_OWNERS_SELECT = `
   *,
   seller:profiles!sales_seller_id_fkey(id,full_name),
   partner:profiles!sales_partner_id_fkey(id,full_name),
+  items:sale_items(*, product:products(id,code,name,owner_id,owner:owners(id,name),created_by,creator:profiles(id,full_name)))
+`;
+
+const SALE_WITH_CREATORS_SELECT = `
+  *,
+  seller:profiles!sales_seller_id_fkey(id,full_name),
+  partner:profiles!sales_partner_id_fkey(id,full_name),
   items:sale_items(*, product:products(id,code,name,created_by,creator:profiles(id,full_name)))
 `;
 
@@ -54,6 +61,11 @@ export const salesService = {
     };
 
     let { data, error } = await buildQuery(SALE_WITH_OWNERS_SELECT);
+    if (error && (error.code === "PGRST200" || error.code === "42703" || error.code === "42P01" || /owner/i.test(error.message ?? ""))) {
+      const fb1 = await buildQuery(SALE_WITH_CREATORS_SELECT);
+      data = fb1.data;
+      error = fb1.error;
+    }
     if (error && (error.code === "PGRST200" || error.code === "42703" || /created_by/i.test(error.message ?? ""))) {
       const fallback = await buildQuery(SALE_BASE_SELECT);
       data = fallback.data;
@@ -69,6 +81,15 @@ export const salesService = {
       .select(SALE_WITH_OWNERS_SELECT)
       .eq("id", id)
       .single();
+    if (error && (error.code === "PGRST200" || error.code === "42703" || error.code === "42P01" || /owner/i.test(error.message ?? ""))) {
+      const fb1 = await supabase
+        .from("sales")
+        .select(SALE_WITH_CREATORS_SELECT)
+        .eq("id", id)
+        .single();
+      data = fb1.data;
+      error = fb1.error;
+    }
     if (error && (error.code === "PGRST200" || error.code === "42703" || /created_by/i.test(error.message ?? ""))) {
       const fallback = await supabase
         .from("sales")
@@ -93,18 +114,27 @@ export const salesService = {
     const taxRate = await settingsService.getAsNumber("tax_rate", 15);
     const splitA = await settingsService.getAsNumber("profit_split_a", 0.7);
 
-    // 2.5 Busca o dono (created_by) de cada joia vendida:
+    // 2.5 Busca o dono (owner_id, com fallback para created_by) de cada joia vendida:
     // se a joia tem dono cadastrado, 100% do lucro vai para o dono;
     // caso contrário, divide normalmente pelo split configurado.
     const productIds = Array.from(new Set(payload.items.map((i) => i.product_id)));
     const ownerByProductId = new Map<string, string | null>();
     if (productIds.length > 0) {
-      const { data: prodOwners } = await supabase
+      const ownerQuery = await supabase
         .from("products")
-        .select("id, created_by")
+        .select("id, owner_id, created_by")
         .in("id", productIds);
+      let prodOwners = ownerQuery.data;
+      if (ownerQuery.error) {
+        const fb = await supabase
+          .from("products")
+          .select("id, created_by")
+          .in("id", productIds);
+        prodOwners = fb.data as typeof prodOwners;
+      }
       for (const p of prodOwners ?? []) {
-        ownerByProductId.set(p.id, (p as { id: string; created_by?: string | null }).created_by ?? null);
+        const row = p as { id: string; owner_id?: string | null; created_by?: string | null };
+        ownerByProductId.set(row.id, row.owner_id ?? row.created_by ?? null);
       }
     }
 

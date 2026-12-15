@@ -21,9 +21,11 @@ const mockProducts = [
     stock_quantity: 10,
     min_stock: 5,
     status: "active" as const,
+    owner_id: "owner-1",
     created_by: "admin-1",
     created_at: "2024-01-01T00:00:00Z",
     supplier: { name: "Gold Source" },
+    owner: { id: "owner-1", name: "FABI" },
     creator: { id: "admin-1", full_name: "Fabiana" },
   },
   {
@@ -40,9 +42,11 @@ const mockProducts = [
     stock_quantity: 2,
     min_stock: 5,
     status: "active" as const,
+    owner_id: null,
     created_by: null,
     created_at: "2024-01-02T00:00:00Z",
     supplier: null,
+    owner: null,
     creator: null,
   },
 ];
@@ -210,13 +214,13 @@ describe("ProductsView — responsável pelo cadastro e paginação", () => {
 
   it("displays owner name and unassigned indicator", () => {
     renderView();
-    expect(screen.getByText("Fabiana")).toBeInTheDocument();
+    expect(screen.getByText("FABI")).toBeInTheDocument();
     expect(screen.getByText("Sem dono")).toBeInTheDocument();
   });
 
-  it("shows bulk assign banner when products have no owner", () => {
+  it("does not render bulk assign unassigned button", () => {
     renderView();
-    expect(screen.getByText("Definir dono em massa")).toBeInTheDocument();
+    expect(screen.queryByText("Definir dono em massa")).not.toBeInTheDocument();
   });
 
   it("paginates products and allows selecting up to 100 per page", () => {

@@ -36,7 +36,36 @@ export function useCreateProduct() {
         ...payload,
         created_by: payload.created_by !== undefined ? payload.created_by : user?.id ?? null,
       }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["products"] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["products"] });
+      qc.invalidateQueries({ queryKey: ["owners"] });
+    },
+  });
+}
+
+export function useAssignProductOwner() {
+  const qc = useQueryClient();
+  const { user } = useAuth();
+  return useMutation({
+    mutationFn: ({ productIds, ownerId }: { productIds: string[]; ownerId: string }) =>
+      productsService.assignOwner(productIds, ownerId, user!.id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["products"] });
+      qc.invalidateQueries({ queryKey: ["owners"] });
+    },
+  });
+}
+
+export function useAssignOwnerToUnassigned() {
+  const qc = useQueryClient();
+  const { user } = useAuth();
+  return useMutation({
+    mutationFn: (ownerId: string) =>
+      productsService.assignOwnerToUnassigned(ownerId, user!.id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["products"] });
+      qc.invalidateQueries({ queryKey: ["owners"] });
+    },
   });
 }
 
@@ -69,6 +98,7 @@ export function useUpdateProduct() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["products"] });
       qc.invalidateQueries({ queryKey: ["product"] });
+      qc.invalidateQueries({ queryKey: ["owners"] });
     },
   });
 }
@@ -78,7 +108,10 @@ export function useDeleteProduct() {
   const { user } = useAuth();
   return useMutation({
     mutationFn: (id: string) => productsService.delete(id, user!.id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["products"] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["products"] });
+      qc.invalidateQueries({ queryKey: ["owners"] });
+    },
   });
 }
 

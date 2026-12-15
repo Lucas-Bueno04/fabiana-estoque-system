@@ -18,6 +18,11 @@ export interface Database {
         Insert: Omit<Supplier, "id" | "created_at">;
         Update: Partial<Omit<Supplier, "id" | "created_at">>;
       };
+      owners: {
+        Row: Owner;
+        Insert: Omit<Owner, "id" | "created_at">;
+        Update: Partial<Omit<Owner, "id" | "created_at">>;
+      };
       stock_movements: {
         Row: StockMovement;
         Insert: Omit<StockMovement, "id" | "created_at">;
@@ -85,6 +90,14 @@ export interface Supplier {
   created_at: string;
 }
 
+export interface Owner {
+  id: string;
+  name: string;
+  notes: string | null;
+  active: boolean;
+  created_at: string;
+}
+
 export interface Product {
   id: string;
   code: string;
@@ -99,9 +112,11 @@ export interface Product {
   stock_quantity: number;
   min_stock: number;
   status: "active" | "inactive";
+  owner_id?: string | null;
   created_by?: string | null;
   created_at: string;
   supplier?: Supplier;
+  owner?: Pick<Owner, "id" | "name"> | null;
   creator?: Pick<Profile, "id" | "full_name"> | null;
 }
 

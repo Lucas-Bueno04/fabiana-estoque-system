@@ -7,6 +7,7 @@ import { AppLayout } from "@/components/layout/AppLayout";
 import { LoginView } from "@/views/Login/LoginView";
 import { DashboardView } from "@/views/Dashboard/DashboardView";
 import { ProductsView } from "@/views/Products/ProductsView";
+import { OwnersView } from "@/views/Owners/OwnersView";
 import { SuppliersView } from "@/views/Suppliers/SuppliersView";
 import { StockView } from "@/views/Stock/StockView";
 import { InvoicesView } from "@/views/Invoices/InvoicesView";
@@ -41,6 +42,7 @@ export default function App() {
             >
               <Route index element={<DashboardView />} />
               <Route path="produtos" element={<ProductsView />} />
+              <Route path="donos" element={<OwnersView />} />
               <Route path="fornecedores" element={<SuppliersView />} />
               <Route path="estoque" element={<StockView />} />
               <Route path="notas-fiscais" element={<InvoicesView />} />

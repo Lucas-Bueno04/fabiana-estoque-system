@@ -1,4 +1,5 @@
 import { useDeferredValue, useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   Plus,
   Search,
@@ -10,17 +11,15 @@ import {
   UserCheck,
   ChevronLeft,
   ChevronRight,
-  Users,
 } from "lucide-react";
 import {
   useProducts,
   useDeleteProduct,
   useProductCategories,
-  useAssignProductCreator,
-  useAssignCreatorToUnassigned,
+  useAssignProductOwner,
 } from "@/hooks/useProducts";
 import { useSuppliers } from "@/hooks/useSuppliers";
-import { useUsers } from "@/hooks/useUsers";
+import { useOwners } from "@/hooks/useOwners";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Input } from "@/components/ui/Input";
@@ -34,27 +33,33 @@ import { ProductFormModal } from "./ProductFormModal";
 import type { Product } from "@/types/database";
 import { toast } from "sonner";
 
-type AssignMode = "selected" | "unassigned" | null;
-
 export function ProductsView() {
   const { isAdmin } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [search, setSearch] = useState("");
   const deferredSearch = useDeferredValue(search);
   const [statusFilter, setStatusFilter] = useState("active");
   const [categoryFilter, setCategoryFilter] = useState("");
   const [supplierFilter, setSupplierFilter] = useState("");
-  const [creatorFilter, setCreatorFilter] = useState("");
+  const ownerFilter = searchParams.get("owner") ?? "";
   const [costMin, setCostMin] = useState("");
   const [costMax, setCostMax] = useState("");
   const [stockMin, setStockMin] = useState("");
   const [stockMax, setStockMax] = useState("");
 
+  function setOwnerFilter(val: string) {
+    const next = new URLSearchParams(searchParams);
+    if (val) next.set("owner", val);
+    else next.delete("owner");
+    setSearchParams(next, { replace: true });
+  }
+
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
-  const [assignMode, setAssignMode] = useState<AssignMode>(null);
-  const [targetUserId, setTargetUserId] = useState("");
+  const [assignModalOpen, setAssignModalOpen] = useState(false);
+  const [targetOwnerId, setTargetOwnerId] = useState("");
 
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Product | null>(null);
@@ -62,14 +67,14 @@ export function ProductsView() {
 
   const { data: categories = [] } = useProductCategories();
   const { data: suppliers = [] } = useSuppliers();
-  const { data: users = [] } = useUsers();
+  const { data: owners = [] } = useOwners();
 
   const { data: products = [], isLoading } = useProducts({
     status: statusFilter || undefined,
     search: deferredSearch || undefined,
     category: categoryFilter || undefined,
     supplierId: supplierFilter || undefined,
-    createdBy: creatorFilter || undefined,
+    ownerId: ownerFilter || undefined,
     costMin: costMin !== "" ? Number(costMin) : undefined,
     costMax: costMax !== "" ? Number(costMax) : undefined,
     stockMin: stockMin !== "" ? Number(stockMin) : undefined,
@@ -77,13 +82,7 @@ export function ProductsView() {
   });
 
   const deleteMut = useDeleteProduct();
-  const assignSelectedMut = useAssignProductCreator();
-  const assignUnassignedMut = useAssignCreatorToUnassigned();
-
-  const unassignedCount = useMemo(
-    () => products.filter((p) => !p.created_by).length,
-    [products]
-  );
+  const assignSelectedMut = useAssignProductOwner();
 
   const totalPages = Math.max(1, Math.ceil(products.length / pageSize));
   const safePage = Math.min(page, totalPages);
@@ -95,7 +94,7 @@ export function ProductsView() {
   const hasActiveFilters = !!(
     categoryFilter ||
     supplierFilter ||
-    creatorFilter ||
+    ownerFilter ||
     costMin ||
     costMax ||
     stockMin ||
@@ -105,7 +104,7 @@ export function ProductsView() {
   function clearFilters() {
     setCategoryFilter("");
     setSupplierFilter("");
-    setCreatorFilter("");
+    setOwnerFilter("");
     setCostMin("");
     setCostMax("");
     setStockMin("");
@@ -136,44 +135,35 @@ export function ProductsView() {
     });
   }
 
-  function openAssignModal(mode: Exclude<AssignMode, null>) {
-    setTargetUserId(users[0]?.id ?? "");
-    setAssignMode(mode);
+  function openAssignModal() {
+    setTargetOwnerId(owners[0]?.id ?? "");
+    setAssignModalOpen(true);
   }
 
   async function handleConfirmAssign() {
-    if (!targetUserId) {
+    if (!targetOwnerId) {
       toast.error("Selecione um dono.");
       return;
     }
 
     try {
-      if (assignMode === "unassigned") {
-        const count = await assignUnassignedMut.mutateAsync(targetUserId);
-        toast.success(
-          count > 0
-            ? `Dono definido em ${count} ${count === 1 ? "joia" : "joias"}.`
-            : "Nenhuma joia sem dono para atualizar."
-        );
-      } else if (assignMode === "selected") {
-        const ids = Array.from(selectedIds);
-        const count = await assignSelectedMut.mutateAsync({
-          productIds: ids,
-          creatorUserId: targetUserId,
-        });
-        setSelectedIds(new Set());
-        toast.success(
-          `Dono atualizado em ${count} ${count === 1 ? "joia" : "joias"}.`
-        );
-      }
-      setAssignMode(null);
+      const ids = Array.from(selectedIds);
+      const count = await assignSelectedMut.mutateAsync({
+        productIds: ids,
+        ownerId: targetOwnerId,
+      });
+      setSelectedIds(new Set());
+      toast.success(
+        `Dono atualizado em ${count} ${count === 1 ? "joia" : "joias"}.`
+      );
+      setAssignModalOpen(false);
     } catch (err) {
       console.error("Erro ao atribuir dono:", err);
       const rawErr = err as { message?: string; code?: string } | null;
       const msg = err instanceof Error ? err.message : rawErr?.message ?? "";
-      if (rawErr?.code === "42703" || /created_by/i.test(msg)) {
+      if (rawErr?.code === "42703" || /owner_id/i.test(msg)) {
         toast.error(
-          "A coluna 'created_by' ainda não existe em 'products'. Execute supabase/migrations/005_products_created_by.sql no SQL Editor."
+          "A coluna 'owner_id' ainda não existe em 'products'. Execute supabase/migrations/006_owners.sql no SQL Editor."
         );
       } else {
         toast.error(`Erro ao atribuir dono${msg ? `: ${msg}` : "."}`);
@@ -207,16 +197,16 @@ export function ProductsView() {
     setDeleteId(null);
   }
 
-  const creatorFilterOptions = useMemo(
+  const ownerFilterOptions = useMemo(
     () => [
       { value: "__none__", label: "Sem dono" },
-      ...users.map((u) => ({ value: u.id, label: u.full_name })),
+      ...owners.map((o) => ({ value: o.id, label: o.name })),
     ],
-    [users]
+    [owners]
   );
 
   const colCount = isAdmin ? 11 : 9;
-  const isAssignPending = assignSelectedMut.isPending || assignUnassignedMut.isPending;
+  const isAssignPending = assignSelectedMut.isPending;
 
   return (
     <div className="space-y-4">
@@ -233,7 +223,7 @@ export function ProductsView() {
                 <Button
                   variant="outline"
                   icon={<UserCheck size={14} />}
-                  onClick={() => openAssignModal("selected")}
+                  onClick={openAssignModal}
                 >
                   Alterar dono ({selectedIds.size})
                 </Button>
@@ -252,29 +242,6 @@ export function ProductsView() {
           </div>
         )}
       </div>
-
-      {/* Banner para adaptação rápida de produtos antigos sem dono */}
-      {isAdmin && !isLoading && unassignedCount > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#d4a017]/30 bg-[#d4a017]/8 px-4 py-2.5">
-          <div className="flex items-center gap-2.5 text-xs">
-            <Users size={15} className="text-[#e8b82a] flex-shrink-0" />
-            <span className="text-gray-200">
-              <strong className="font-semibold text-[#f5d061]">{unassignedCount}</strong>{" "}
-              {unassignedCount === 1
-                ? "joia sem dono definido."
-                : "joias sem dono definido."}
-            </span>
-          </div>
-          <Button
-            size="sm"
-            variant="outline"
-            icon={<UserCheck size={13} />}
-            onClick={() => openAssignModal("unassigned")}
-          >
-            Definir dono em massa
-          </Button>
-        </div>
-      )}
 
       {/* Filters */}
       <div className="flex flex-wrap items-end gap-2">
@@ -322,9 +289,12 @@ export function ProductsView() {
 
         <div className="w-40">
           <FilterSelect
-            value={creatorFilter}
-            onChange={(val) => { setCreatorFilter(val); setPage(1); }}
-            options={creatorFilterOptions}
+            value={ownerFilter}
+            onChange={(val) => {
+              setOwnerFilter(val);
+              setPage(1);
+            }}
+            options={ownerFilterOptions}
             placeholder="Dono"
           />
         </div>
@@ -437,7 +407,7 @@ export function ProductsView() {
               )}
               {paginated.map((p) => {
                 const isSelected = selectedIds.has(p.id);
-                const creatorName = p.creator?.full_name ?? null;
+                const ownerName = p.owner?.name ?? null;
                 return (
                   <tr
                     key={p.id}
@@ -482,13 +452,13 @@ export function ProductsView() {
                       {(p.supplier as unknown as { name: string } | null)?.name ?? "—"}
                     </td>
                     <td className="px-4 py-3 text-xs">
-                      {creatorName ? (
+                      {ownerName ? (
                         <div className="flex items-center gap-2">
                           <span className="flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-[#d4a017]/20 text-[10px] font-bold text-[#e8b82a]">
-                            {creatorName.charAt(0).toUpperCase()}
+                            {ownerName.charAt(0).toUpperCase()}
                           </span>
-                          <span className="max-w-[120px] truncate text-gray-200" title={creatorName}>
-                            {creatorName}
+                          <span className="max-w-[120px] truncate text-gray-200" title={ownerName}>
+                            {ownerName}
                           </span>
                         </div>
                       ) : (
@@ -592,19 +562,15 @@ export function ProductsView() {
         />
       )}
 
-      {/* Modal de atribuição de dono em massa / lote */}
+      {/* Modal de alteração de dono em lote para itens selecionados */}
       <Modal
-        open={assignMode !== null}
-        onClose={() => setAssignMode(null)}
-        title={
-          assignMode === "unassigned"
-            ? "Definir dono em massa"
-            : `Alterar dono (${selectedIds.size})`
-        }
+        open={assignModalOpen}
+        onClose={() => setAssignModalOpen(false)}
+        title={`Alterar dono (${selectedIds.size})`}
         size="sm"
         footer={
           <>
-            <Button variant="secondary" onClick={() => setAssignMode(null)} disabled={isAssignPending}>
+            <Button variant="secondary" onClick={() => setAssignModalOpen(false)} disabled={isAssignPending}>
               Cancelar
             </Button>
             <Button onClick={handleConfirmAssign} loading={isAssignPending} icon={<UserCheck size={14} />}>
@@ -615,16 +581,14 @@ export function ProductsView() {
       >
         <div className="space-y-4">
           <p className="text-xs text-gray-400">
-            {assignMode === "unassigned"
-              ? `Todas as ${unassignedCount} joias que ainda estão sem dono serão atribuídas ao dono escolhido abaixo.`
-              : `As ${selectedIds.size} joias selecionadas terão o campo "Dono" atualizado para o usuário escolhido abaixo.`}
+            As {selectedIds.size} joias selecionadas terão o campo &quot;Dono&quot; atualizado para o dono escolhido abaixo.
           </p>
           <Select
             label="Dono da joia"
-            value={targetUserId}
-            onChange={(e) => setTargetUserId(e.target.value)}
-            options={users.map((u) => ({ value: u.id, label: u.full_name }))}
-            placeholder="Selecione um usuário..."
+            value={targetOwnerId}
+            onChange={(e) => setTargetOwnerId(e.target.value)}
+            options={owners.map((o) => ({ value: o.id, label: o.name }))}
+            placeholder="Selecione um dono..."
           />
         </div>
       </Modal>
